@@ -1,0 +1,30 @@
+# Archivos generados por FLEX y GCC
+src/lex.yy.c
+lexer
+lexer.exe
+*.o
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+
+# PyInstaller (ejecutables empaquetados)
+build/
+dist/
+*.spec
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Temporales
+*.tmp
+*.log
+
+*.txt
