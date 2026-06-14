@@ -1,30 +1,30 @@
-# Archivos generados por FLEX y GCC
-src/lex.yy.c
-lexer
-lexer.exe
-*.o
+# === Lista blanca: ignorar todo por defecto ===
+*
 
-# Python
-__pycache__/
-*.pyc
-*.pyo
-.venv/
-venv/
-env/
+# Permitir recorrer subcarpetas (necesario para des-ignorar lo de adentro)
+!*/
 
-# PyInstaller (ejecutables empaquetados)
-build/
-dist/
-*.spec
+# === Archivos esenciales del proyecto (se versionan) ===
+!README.md
+!Makefile
+!index.html
+!server.py
+!iniciar.bat
+!.gitignore
 
-# IDEs
-.vscode/
-.idea/
-*.swp
-.DS_Store
+# Codigo fuente del analizador (FLEX + BISON)
+!src/lexer.l
+!src/parser.y
 
-# Temporales
-*.tmp
-*.log
+# Documentacion
+!docs/LENGUAJE.md
+!docs/GRAMATICA.md
 
-*.txt
+# === Ignorados (ya cubiertos por "*", se listan para dejar la intencion clara) ===
+#   ejecutables:      parser.exe, lexer.exe
+#   generados FLEX:   src/lex.yy.c
+#   generados BISON:  src/parser.tab.c, src/parser.tab.h
+#   objetos:          *.o
+#   cache Python:     __pycache__/, *.pyc
+#   editor / IDE:     .claude/, .vscode/, .idea/
+#   temporales:       *.tmp, *.log

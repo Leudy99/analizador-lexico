@@ -1,10 +1,13 @@
 """
-Servidor del Analizador Lexico.
+Servidor del Analizador Lexico y Sintactico.
 
 Hace dos cosas:
   1. Sirve la pagina HTML.
   2. Cuando el navegador envia codigo a /analizar, ejecuta el
-     lexer.exe (generado por FLEX) y devuelve los tokens en JSON.
+     parser.exe (generado por FLEX + BISON) y devuelve, en JSON:
+       - los tokens encontrados (analisis lexico),
+       - los errores lexicos,
+       - el resultado sintactico (valido o con error).
 """
 import json
 import subprocess
@@ -14,27 +17,53 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 
 DIR = Path(__file__).parent.resolve()
-LEXER = DIR / ("lexer.exe" if (DIR / "lexer.exe").exists() else "lexer")
+PARSER = DIR / ("parser.exe" if (DIR / "parser.exe").exists() else "parser")
 PUERTO = 8000
 
 
 def analizar(codigo):
-    """Ejecuta el lexer con el codigo dado. Devuelve (tokens, errores)."""
+    """Ejecuta el parser con el codigo dado.
+
+    Devuelve (tokens, errores, sintactico) donde:
+      - tokens:     lista de tokens del analisis lexico.
+      - errores:    lista de errores lexicos.
+      - sintactico: dict con el resultado del analisis sintactico.
+    """
     with tempfile.NamedTemporaryFile(mode="w", suffix=".sql",
                                      delete=False, encoding="utf-8") as f:
         f.write(codigo)
         ruta = f.name
 
-    resultado = subprocess.run([str(LEXER), ruta],
+    resultado = subprocess.run([str(PARSER), ruta],
                                capture_output=True, text=True,
                                encoding="utf-8")
     Path(ruta).unlink()
 
-    # La salida del lexer es una linea por token: TIPO\tLEXEMA\tLINEA\tCOLUMNA
+    # La salida del parser tiene dos tipos de lineas:
+    #   - Tokens:    TIPO\tLEXEMA\tLINEA\tCOLUMNA
+    #   - Resultado: @@OK   o   @@ERROR\tMENSAJE\tLINEA
     tokens, errores = [], []
+    sintactico = {"valido": False, "mensaje": "Sin resultado", "linea": 0}
+
     for linea in resultado.stdout.strip().split("\n"):
         if not linea:
             continue
+
+        # Resultado sintactico
+        if linea.startswith("@@"):
+            partes = linea.split("\t")
+            if partes[0] == "@@OK":
+                sintactico = {"valido": True,
+                              "mensaje": "Consulta valida", "linea": 0}
+            else:  # @@ERROR
+                sintactico = {
+                    "valido": False,
+                    "mensaje": partes[1] if len(partes) > 1 else "Error de sintaxis",
+                    "linea": int(partes[2]) if len(partes) > 2 else 0,
+                }
+            continue
+
+        # Tokens / errores lexicos
         partes = linea.split("\t")
         if len(partes) != 4:
             continue
@@ -49,7 +78,7 @@ def analizar(codigo):
         else:
             tokens.append(item)
 
-    return tokens, errores
+    return tokens, errores, sintactico
 
 
 class Servidor(BaseHTTPRequestHandler):
@@ -70,9 +99,10 @@ class Servidor(BaseHTTPRequestHandler):
 
         longitud = int(self.headers["Content-Length"])
         datos = json.loads(self.rfile.read(longitud))
-        tokens, errores = analizar(datos["codigo"])
+        tokens, errores, sintactico = analizar(datos["codigo"])
 
-        respuesta = json.dumps({"tokens": tokens, "errores": errores})
+        respuesta = json.dumps({"tokens": tokens, "errores": errores,
+                                "sintactico": sintactico})
         self._enviar(respuesta.encode("utf-8"), "application/json; charset=utf-8")
 
     def _enviar(self, contenido, mime):
@@ -84,11 +114,12 @@ class Servidor(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    if not LEXER.exists():
-        print(f"No se encontro el lexer en {LEXER}")
+    if not PARSER.exists():
+        print(f"No se encontro el parser en {PARSER}")
         print("Compilalo primero. En Windows:")
+        print("  bison -d src/parser.y -o src/parser.tab.c")
         print("  flex -o src/lex.yy.c src/lexer.l")
-        print("  gcc -o lexer.exe src/lex.yy.c")
+        print("  gcc src/parser.tab.c src/lex.yy.c -o parser.exe")
         exit(1)
 
     url = f"http://localhost:{PUERTO}"

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Analizador Léxico</title>
+<title>Analizador Léxico y Sintáctico</title>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -140,6 +140,34 @@ td.num, td.pos { color: #6c7086; text-align: right; }
 .t-delimiter  { color: #a6adc8; }  /* gris: delimitadores */
 .t-other      { color: #fab387; }  /* naranja: preprocesador */
 
+/* Resultado sintactico (banner arriba de la tabla) */
+.sintactico {
+  margin: 10px 12px;
+  padding: 12px 14px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sintactico small {
+  display: block;
+  font-weight: 400;
+  opacity: 0.75;
+  margin-top: 2px;
+}
+.sintactico.ok {
+  background: rgba(166, 227, 161, 0.12);
+  border: 1px solid rgba(166, 227, 161, 0.35);
+  color: #a6e3a1;
+}
+.sintactico.mal {
+  background: rgba(243, 139, 168, 0.12);
+  border: 1px solid rgba(243, 139, 168, 0.35);
+  color: #f38ba8;
+}
+
 /* Errores */
 .error {
   padding: 10px 14px;
@@ -162,7 +190,7 @@ td.num, td.pos { color: #6c7086; text-align: right; }
 <body>
 
 <header>
-  <h1>Analizador Léxico — SQL</h1>
+  <h1>Analizador Léxico y Sintáctico — SQL</h1>
   <div class="acciones">
     <button id="btnLimpiar">Limpiar</button>
     <button id="btnAnalizar" class="primario">Analizar</button>
@@ -238,7 +266,7 @@ btnAnalizar.addEventListener("click", async () => {
       body: JSON.stringify({ codigo }),
     });
     const datos = await resp.json();
-    mostrar(datos.tokens, datos.errores);
+    mostrar(datos.tokens, datos.errores, datos.sintactico);
   } catch (err) {
     resultados.innerHTML = '<div class="error">Error al conectar con el servidor</div>';
   } finally {
@@ -251,11 +279,27 @@ btnLimpiar.addEventListener("click", () => {
   resultados.innerHTML = '<div class="vacio">Escribe código y haz clic en Analizar</div>';
 });
 
-// Renderiza los tokens y errores en el panel de resultados
-function mostrar(tokens, errores) {
+// Renderiza el resultado sintactico, los tokens y los errores
+function mostrar(tokens, errores, sintactico) {
   let html = "";
 
-  // Errores primero (si hay)
+  // Resultado sintactico (banner): valido o con error
+  if (sintactico) {
+    if (sintactico.valido) {
+      html += `<div class="sintactico ok">
+        ✓ Sintaxis válida
+      </div>`;
+    } else {
+      html += `<div class="sintactico mal">
+        <div>✗ Error de sintaxis
+          <small>${escapar(sintactico.mensaje)}${
+            sintactico.linea ? ` — línea ${sintactico.linea}` : ""}</small>
+        </div>
+      </div>`;
+    }
+  }
+
+  // Errores lexicos (si hay)
   if (errores.length > 0) {
     errores.forEach(err => {
       html += `<div class="error">
@@ -290,7 +334,9 @@ function mostrar(tokens, errores) {
     });
 
     html += `</tbody></table>`;
-  } else if (errores.length === 0) {
+  }
+
+  if (!html) {
     html = '<div class="vacio">Sin resultados</div>';
   }
 

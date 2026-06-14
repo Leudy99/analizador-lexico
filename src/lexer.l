@@ -1,10 +1,12 @@
 %{
 #include <stdio.h>
 #include <string.h>
+#include "parser.tab.h"   /* codigos de token generados por BISON */
 
 int linea = 1;
 int columna = 1;
 
+/* Imprime un token (para la interfaz grafica) y avanza la columna. */
 void emitir(const char *tipo) {
     printf("%s\t%s\t%d\t%d\n", tipo, yytext, linea, columna);
     columna += yyleng;
@@ -14,6 +16,9 @@ void error_lexico(const char *mensaje) {
     printf("ERROR\t%s\t%d\t%d\n", mensaje, linea, columna);
     columna += yyleng;
 }
+
+/* Emite el token para la interfaz y lo devuelve al parser de BISON. */
+#define TOKEN(nombre) do { emitir(#nombre); return nombre; } while (0)
 %}
 
 %option noyywrap nounput noinput
@@ -93,71 +98,71 @@ FLOAT     [fF][lL][oO][aA][tT]
                           yyterminate();
                        }
 
-{SELECT}              { emitir("PR_SELECT"); }
-{FROM}                { emitir("PR_FROM"); }
-{WHERE}               { emitir("PR_WHERE"); }
-{INSERT}              { emitir("PR_INSERT"); }
-{INTO}                { emitir("PR_INTO"); }
-{VALUES}              { emitir("PR_VALUES"); }
-{UPDATE}              { emitir("PR_UPDATE"); }
-{SET}                 { emitir("PR_SET"); }
-{DELETE}              { emitir("PR_DELETE"); }
-{CREATE}              { emitir("PR_CREATE"); }
-{TABLE}               { emitir("PR_TABLE"); }
-{ALTER}               { emitir("PR_ALTER"); }
-{DROP}                { emitir("PR_DROP"); }
+{SELECT}              { TOKEN(PR_SELECT); }
+{FROM}                { TOKEN(PR_FROM); }
+{WHERE}               { TOKEN(PR_WHERE); }
+{INSERT}              { TOKEN(PR_INSERT); }
+{INTO}                { TOKEN(PR_INTO); }
+{VALUES}              { TOKEN(PR_VALUES); }
+{UPDATE}              { TOKEN(PR_UPDATE); }
+{SET}                 { TOKEN(PR_SET); }
+{DELETE}              { TOKEN(PR_DELETE); }
+{CREATE}              { TOKEN(PR_CREATE); }
+{TABLE}               { TOKEN(PR_TABLE); }
+{ALTER}               { TOKEN(PR_ALTER); }
+{DROP}                { TOKEN(PR_DROP); }
 
-{AND}                 { emitir("PR_AND"); }
-{OR}                  { emitir("PR_OR"); }
-{NOT}                 { emitir("PR_NOT"); }
-{NULL}                { emitir("PR_NULL"); }
-{LIKE}                { emitir("PR_LIKE"); }
-{IN}                  { emitir("PR_IN"); }
-{BETWEEN}             { emitir("PR_BETWEEN"); }
-{IS}                  { emitir("PR_IS"); }
+{AND}                 { TOKEN(PR_AND); }
+{OR}                  { TOKEN(PR_OR); }
+{NOT}                 { TOKEN(PR_NOT); }
+{NULL}                { TOKEN(PR_NULL); }
+{LIKE}                { TOKEN(PR_LIKE); }
+{BETWEEN}             { TOKEN(PR_BETWEEN); }
+{IS}                  { TOKEN(PR_IS); }
 
-{ORDER}               { emitir("PR_ORDER"); }
-{BY}                  { emitir("PR_BY"); }
-{GROUP}               { emitir("PR_GROUP"); }
-{HAVING}              { emitir("PR_HAVING"); }
-{LIMIT}               { emitir("PR_LIMIT"); }
-{ASC}                 { emitir("PR_ASC"); }
-{DESC}                { emitir("PR_DESC"); }
+{ORDER}               { TOKEN(PR_ORDER); }
+{BY}                  { TOKEN(PR_BY); }
+{GROUP}               { TOKEN(PR_GROUP); }
+{HAVING}              { TOKEN(PR_HAVING); }
+{LIMIT}               { TOKEN(PR_LIMIT); }
+{ASC}                 { TOKEN(PR_ASC); }
+{DESC}                { TOKEN(PR_DESC); }
 
-{INT}                 { emitir("PR_INT"); }
-{INTEGER}             { emitir("PR_INTEGER"); }
-{VARCHAR}             { emitir("PR_VARCHAR"); }
-{CHAR}                { emitir("PR_CHAR"); }
-{TEXT}                { emitir("PR_TEXT"); }
-{DATE}                { emitir("PR_DATE"); }
-{DECIMAL}             { emitir("PR_DECIMAL"); }
-{FLOAT}               { emitir("PR_FLOAT"); }
+{INTEGER}             { TOKEN(PR_INTEGER); }
+{INT}                 { TOKEN(PR_INT); }
+{VARCHAR}             { TOKEN(PR_VARCHAR); }
+{CHAR}                { TOKEN(PR_CHAR); }
+{TEXT}                { TOKEN(PR_TEXT); }
+{DATE}                { TOKEN(PR_DATE); }
+{DECIMAL}             { TOKEN(PR_DECIMAL); }
+{FLOAT}               { TOKEN(PR_FLOAT); }
+{IN}                  { TOKEN(PR_IN); }
 
-\'([^'\n]|'')*\'      { emitir("LIT_CADENA"); }
+\'([^'\n]|'')*\'      { TOKEN(LIT_CADENA); }
 
-{DIGITO}+"."{DIGITO}+ { emitir("LIT_DECIMAL"); }
-{DIGITO}+             { emitir("LIT_ENTERO"); }
+{DIGITO}+"."{DIGITO}+ { TOKEN(LIT_DECIMAL); }
+{DIGITO}+             { TOKEN(LIT_ENTERO); }
 
-">="                  { emitir("OP_MAYOR_IGUAL"); }
-"<="                  { emitir("OP_MENOR_IGUAL"); }
-"<>"                  { emitir("OP_DIFERENTE"); }
-"!="                  { emitir("OP_DIFERENTE"); }
-"="                   { emitir("OP_IGUAL"); }
-">"                   { emitir("OP_MAYOR"); }
-"<"                   { emitir("OP_MENOR"); }
-"+"                   { emitir("OP_SUMA"); }
-"-"                   { emitir("OP_RESTA"); }
-"*"                   { emitir("OP_ASTERISCO"); }
-"/"                   { emitir("OP_DIVISION"); }
-"%"                   { emitir("OP_MODULO"); }
+">="                  { TOKEN(OP_MAYOR_IGUAL); }
+"<="                  { TOKEN(OP_MENOR_IGUAL); }
+"<>"                  { TOKEN(OP_DIFERENTE); }
+"!="                  { TOKEN(OP_DIFERENTE); }
+"="                   { TOKEN(OP_IGUAL); }
+">"                   { TOKEN(OP_MAYOR); }
+"<"                   { TOKEN(OP_MENOR); }
+"+"                   { TOKEN(OP_SUMA); }
+"-"                   { TOKEN(OP_RESTA); }
+"*"                   { TOKEN(OP_ASTERISCO); }
+"/"                   { TOKEN(OP_DIVISION); }
+"%"                   { TOKEN(OP_MODULO); }
 
-"("                   { emitir("PAREN_IZQ"); }
-")"                   { emitir("PAREN_DER"); }
-";"                   { emitir("PUNTO_COMA"); }
-","                   { emitir("COMA"); }
-"."                   { emitir("PUNTO"); }
+"("                   { TOKEN(PAREN_IZQ); }
+")"                   { TOKEN(PAREN_DER); }
+";"                   { TOKEN(PUNTO_COMA); }
+","                   { TOKEN(COMA); }
+"."                   { TOKEN(PUNTO); }
 
-{ID}                  { emitir("IDENTIFICADOR"); }
+{ID}                  { TOKEN(IDENTIFICADOR); }
 
 .                     {
                           char mensaje[100];
@@ -166,22 +171,3 @@ FLOAT     [fF][lL][oO][aA][tT]
                       }
 
 %%
-
-int main(int argc, char **argv) {
-    if (argc > 1) {
-        yyin = fopen(argv[1], "r");
-
-        if (!yyin) {
-            fprintf(stderr, "No se pudo abrir el archivo: %s\n", argv[1]);
-            return 1;
-        }
-    }
-
-    yylex();
-
-    if (argc > 1) {
-        fclose(yyin);
-    }
-
-    return 0;
-}

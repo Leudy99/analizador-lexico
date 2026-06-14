@@ -1,12 +1,12 @@
-# Analizador Léxico en FLEX
+# Analizador Léxico y Sintáctico en FLEX/BISON
 
-Este proyecto es un analizador léxico creado con FLEX.
+Este proyecto es un analizador **léxico y sintáctico** creado con FLEX y BISON.
 
-El analizador trabaja con consultas básicas de SQL y permite identificar sus partes principales, como palabras reservadas, identificadores, números, operadores, símbolos, cadenas de texto y comentarios.
+El analizador trabaja con consultas básicas de SQL. La parte **léxica** (FLEX) identifica las partes principales del texto —palabras reservadas, identificadores, números, operadores, símbolos, cadenas de texto y comentarios—, y la parte **sintáctica** (BISON) valida que la secuencia de tokens forme consultas SQL correctas.
 
 ## Objetivo
 
-Crear una aplicación gráfica que analice código SQL básico usando FLEX y muestre los tokens encontrados.
+Crear una aplicación gráfica que analice código SQL básico usando FLEX y BISON, mostrando los tokens encontrados y si la consulta es sintácticamente válida.
 
 ## Funcionamiento
 
@@ -14,27 +14,39 @@ El usuario escribe una consulta SQL en la pantalla principal.
 
 Luego presiona el botón de analizar.
 
-El sistema procesa el texto ingresado y muestra los tokens encontrados en una tabla.
+El sistema procesa el texto ingresado y muestra:
+
+- los **tokens** encontrados (análisis léxico) en una tabla,
+- el **resultado sintáctico**: si la consulta es válida o tiene un error de sintaxis,
+- los **errores** léxicos y sintácticos de forma clara.
+
+El flujo es: `index.html → server.py → parser.exe`.
 
 ## Archivos principales
 
 `src/lexer.l`  
-Contiene las reglas del analizador léxico.
+Contiene las reglas del analizador léxico (FLEX). Entrega los tokens al parser.
 
-`lexer.exe`  
-Es el ejecutable generado a partir del analizador hecho en FLEX.
+`src/parser.y`  
+Contiene la gramática del analizador sintáctico (BISON).
+
+`parser.exe`  
+Es el ejecutable generado a partir de FLEX + BISON. Es el motor del analizador.
 
 `index.html`  
 Es la pantalla gráfica donde el usuario escribe la consulta SQL.
 
 `server.py`  
-Conecta la interfaz gráfica con el analizador.
+Conecta la interfaz gráfica con el analizador (ejecuta `parser.exe`).
 
 `iniciar.bat`  
 Archivo utilizado para iniciar la aplicación.
 
 `docs/LENGUAJE.md`  
-Contiene la documentación de los tokens reconocidos.
+Contiene la documentación de los tokens reconocidos (análisis léxico).
+
+`docs/GRAMATICA.md`  
+Contiene la gramática reconocida por el parser (análisis sintáctico).
 
 ## Ejemplo de código analizado
 
@@ -48,8 +60,8 @@ En este ejemplo, el analizador puede reconocer palabras reservadas como `SELECT`
 
 ## Nota
 
-El archivo `lexer.exe` no abre una ventana gráfica por sí solo.  
-Este funciona como el motor del analizador léxico.
+El archivo `parser.exe` no abre una ventana gráfica por sí solo.  
+Este funciona como el motor del analizador léxico y sintáctico.
 
 La parte visual del proyecto está en la interfaz gráfica.
 
@@ -58,4 +70,4 @@ La parte visual del proyecto está en la interfaz gráfica.
 Nombre: Leudy Luna  
 Matrícula: 1-18-0585  
 
-Proyecto académico — Analizador Léxico en FLEX
+Proyecto académico — Analizador Léxico y Sintáctico en FLEX/BISON
