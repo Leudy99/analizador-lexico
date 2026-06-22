@@ -162,7 +162,12 @@ FLOAT     [fF][lL][oO][aA][tT]
 ","                   { TOKEN(COMA); }
 "."                   { TOKEN(PUNTO); }
 
-{ID}                  { TOKEN(IDENTIFICADOR); }
+{ID}                  {
+                          /* Guarda el nombre para el analisis semantico */
+                          yylval.str = strdup(yytext);
+                          emitir("IDENTIFICADOR");
+                          return IDENTIFICADOR;
+                       }
 
 .                     {
                           char mensaje[100];

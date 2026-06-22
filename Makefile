@@ -5,9 +5,9 @@ BISON = bison
 # Compilacion completa: analizador lexico (FLEX) + sintactico (BISON)
 all: parser
 
-# Ejecutable final del analizador lexico-sintactico
-parser: src/parser.tab.c src/lex.yy.c
-	$(CC) -Wall -O2 -o parser.exe src/parser.tab.c src/lex.yy.c
+# Ejecutable final del analizador lexico-sintactico-semantico
+parser: src/parser.tab.c src/lex.yy.c src/semantica.c
+	$(CC) -Wall -O2 -o parser.exe src/parser.tab.c src/lex.yy.c src/semantica.c
 
 # BISON genera el parser y la cabecera con los codigos de token
 src/parser.tab.c src/parser.tab.h: src/parser.y

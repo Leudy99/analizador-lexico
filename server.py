@@ -24,10 +24,11 @@ PUERTO = 8000
 def analizar(codigo):
     """Ejecuta el parser con el codigo dado.
 
-    Devuelve (tokens, errores, sintactico) donde:
+    Devuelve (tokens, errores, sintactico, semantico) donde:
       - tokens:     lista de tokens del analisis lexico.
       - errores:    lista de errores lexicos.
       - sintactico: dict con el resultado del analisis sintactico.
+      - semantico:  dict con el resultado del analisis semantico.
     """
     with tempfile.NamedTemporaryFile(mode="w", suffix=".sql",
                                      delete=False, encoding="utf-8") as f:
@@ -39,14 +40,28 @@ def analizar(codigo):
                                encoding="utf-8")
     Path(ruta).unlink()
 
-    # La salida del parser tiene dos tipos de lineas:
+    # La salida del parser tiene varios tipos de lineas:
     #   - Tokens:    TIPO\tLEXEMA\tLINEA\tCOLUMNA
-    #   - Resultado: @@OK   o   @@ERROR\tMENSAJE\tLINEA
+    #   - Sintaxis:  @@OK   o   @@ERROR\tMENSAJE\tLINEA
+    #   - Semantica: @@SEM_OK   o   @@SEM_ERROR\tMENSAJE
     tokens, errores = [], []
     sintactico = {"valido": False, "mensaje": "Sin resultado", "linea": 0}
+    semantico = {"valido": None, "mensaje": "No evaluado"}
 
     for linea in resultado.stdout.strip().split("\n"):
         if not linea:
+            continue
+
+        # Resultado semantico
+        if linea.startswith("@@SEM_"):
+            partes = linea.split("\t")
+            if partes[0] == "@@SEM_OK":
+                semantico = {"valido": True, "mensaje": "Semantica valida"}
+            else:  # @@SEM_ERROR
+                semantico = {
+                    "valido": False,
+                    "mensaje": partes[1] if len(partes) > 1 else "Error semantico",
+                }
             continue
 
         # Resultado sintactico
@@ -78,7 +93,7 @@ def analizar(codigo):
         else:
             tokens.append(item)
 
-    return tokens, errores, sintactico
+    return tokens, errores, sintactico, semantico
 
 
 class Servidor(BaseHTTPRequestHandler):
@@ -99,10 +114,11 @@ class Servidor(BaseHTTPRequestHandler):
 
         longitud = int(self.headers["Content-Length"])
         datos = json.loads(self.rfile.read(longitud))
-        tokens, errores, sintactico = analizar(datos["codigo"])
+        tokens, errores, sintactico, semantico = analizar(datos["codigo"])
 
         respuesta = json.dumps({"tokens": tokens, "errores": errores,
-                                "sintactico": sintactico})
+                                "sintactico": sintactico,
+                                "semantico": semantico})
         self._enviar(respuesta.encode("utf-8"), "application/json; charset=utf-8")
 
     def _enviar(self, contenido, mime):

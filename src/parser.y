@@ -1,19 +1,26 @@
 %{
 /*
- * Analizador Sintactico de SQL basico (BISON).
+ * Analizador Sintactico y Semantico de SQL basico (BISON).
  *
  * Reutiliza el analizador lexico de FLEX (src/lexer.l). El lexer entrega
  * los tokens a este parser y, al mismo tiempo, imprime cada token para que
  * la interfaz grafica siga mostrando el analisis lexico.
  *
+ * Tras validar la SINTAXIS, se ejecuta el analisis SEMANTICO (src/semantica.c)
+ * usando una tabla de simbolos fija (sin base de datos real).
+ *
  * Salida del programa:
  *   - Una linea por token:  TIPO\tLEXEMA\tLINEA\tCOLUMNA
- *   - Una linea de resultado sintactico:
- *         @@OK                          (consulta valida)
+ *   - Resultado sintactico:
+ *         @@OK                          (sintaxis valida)
  *         @@ERROR\tMENSAJE\tLINEA       (error sintactico)
+ *   - Resultado semantico (solo si la sintaxis es valida):
+ *         @@SEM_OK                      (semantica valida)
+ *         @@SEM_ERROR\tMENSAJE          (error semantico)
  */
 #include <stdio.h>
 #include <stdlib.h>
+#include "semantica.h"
 
 extern int linea;          /* contador de lineas definido en lexer.l */
 extern int yylex(void);
@@ -21,6 +28,10 @@ extern FILE *yyin;
 
 void yyerror(const char *s);
 %}
+
+%union {
+    char *str;   /* texto de identificadores (nombres de tabla/columna) */
+}
 
 /* Precedencia para los conectores logicos de las condiciones */
 %left PR_OR
@@ -36,7 +47,8 @@ void yyerror(const char *s);
 %token PR_INT PR_INTEGER PR_VARCHAR PR_CHAR PR_TEXT PR_DATE PR_DECIMAL PR_FLOAT
 
 /* Literales e identificadores */
-%token IDENTIFICADOR LIT_ENTERO LIT_DECIMAL LIT_CADENA
+%token <str> IDENTIFICADOR
+%token LIT_ENTERO LIT_DECIMAL LIT_CADENA
 
 /* Operadores */
 %token OP_IGUAL OP_MAYOR OP_MENOR OP_MAYOR_IGUAL OP_MENOR_IGUAL OP_DIFERENTE
@@ -67,7 +79,9 @@ sentencia
 
 /* ---------- SELECT ---------- */
 select_stmt
-    : PR_SELECT lista_columnas PR_FROM IDENTIFICADOR where_opt
+    : { sem_reset(); }
+      PR_SELECT lista_columnas PR_FROM IDENTIFICADOR where_opt
+      { sem_set_tabla($5); sem_validar(); }
     ;
 
 lista_columnas
@@ -81,13 +95,15 @@ columnas
     ;
 
 columna
-    : IDENTIFICADOR
+    : IDENTIFICADOR   { sem_add_columna($1); }
     ;
 
 /* ---------- INSERT ---------- */
 insert_stmt
-    : PR_INSERT PR_INTO IDENTIFICADOR PAREN_IZQ columnas PAREN_DER
+    : { sem_reset(); }
+      PR_INSERT PR_INTO IDENTIFICADOR PAREN_IZQ columnas PAREN_DER
       PR_VALUES PAREN_IZQ lista_valores PAREN_DER
+      { sem_set_tabla($4); sem_validar_insert(); }
     ;
 
 lista_valores
@@ -96,15 +112,17 @@ lista_valores
     ;
 
 valor
-    : LIT_ENTERO
-    | LIT_DECIMAL
-    | LIT_CADENA
-    | PR_NULL
+    : LIT_ENTERO    { sem_inc_valor(); }
+    | LIT_DECIMAL   { sem_inc_valor(); }
+    | LIT_CADENA    { sem_inc_valor(); }
+    | PR_NULL       { sem_inc_valor(); }
     ;
 
 /* ---------- UPDATE ---------- */
 update_stmt
-    : PR_UPDATE IDENTIFICADOR PR_SET lista_asignaciones where_opt
+    : { sem_reset(); }
+      PR_UPDATE IDENTIFICADOR PR_SET lista_asignaciones where_opt
+      { sem_set_tabla($3); sem_validar(); }
     ;
 
 lista_asignaciones
@@ -113,12 +131,14 @@ lista_asignaciones
     ;
 
 asignacion
-    : IDENTIFICADOR OP_IGUAL valor
+    : IDENTIFICADOR OP_IGUAL valor   { sem_add_columna($1); }
     ;
 
 /* ---------- DELETE ---------- */
 delete_stmt
-    : PR_DELETE PR_FROM IDENTIFICADOR where_opt
+    : { sem_reset(); }
+      PR_DELETE PR_FROM IDENTIFICADOR where_opt
+      { sem_set_tabla($4); sem_validar(); }
     ;
 
 /* ---------- CREATE TABLE ---------- */
@@ -164,7 +184,7 @@ comparacion
     ;
 
 operando
-    : IDENTIFICADOR
+    : IDENTIFICADOR   { sem_add_columna($1); }
     | LIT_ENTERO
     | LIT_DECIMAL
     | LIT_CADENA
@@ -205,8 +225,15 @@ int main(int argc, char **argv) {
     int resultado = yyparse();
 
     if (resultado == 0) {
-        /* Resultado sintactico: consulta(s) valida(s) */
+        /* Sintaxis valida */
         printf("@@OK\n");
+
+        /* Resultado del analisis semantico */
+        if (sem_hay_error) {
+            printf("@@SEM_ERROR\t%s\n", sem_mensaje);
+        } else {
+            printf("@@SEM_OK\n");
+        }
     }
 
     if (argc > 1) {

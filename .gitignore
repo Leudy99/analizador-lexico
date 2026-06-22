@@ -12,13 +12,16 @@
 !iniciar.bat
 !.gitignore
 
-# Codigo fuente del analizador (FLEX + BISON)
+# Codigo fuente del analizador (FLEX + BISON + semantico en C)
 !src/lexer.l
 !src/parser.y
+!src/semantica.c
+!src/semantica.h
 
 # Documentacion
 !docs/LENGUAJE.md
 !docs/GRAMATICA.md
+!docs/SEMANTICA.md
 
 # === Ignorados (ya cubiertos por "*", se listan para dejar la intencion clara) ===
 #   ejecutables:      parser.exe, lexer.exe

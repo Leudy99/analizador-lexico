@@ -266,7 +266,7 @@ btnAnalizar.addEventListener("click", async () => {
       body: JSON.stringify({ codigo }),
     });
     const datos = await resp.json();
-    mostrar(datos.tokens, datos.errores, datos.sintactico);
+    mostrar(datos.tokens, datos.errores, datos.sintactico, datos.semantico);
   } catch (err) {
     resultados.innerHTML = '<div class="error">Error al conectar con el servidor</div>';
   } finally {
@@ -279,8 +279,8 @@ btnLimpiar.addEventListener("click", () => {
   resultados.innerHTML = '<div class="vacio">Escribe código y haz clic en Analizar</div>';
 });
 
-// Renderiza el resultado sintactico, los tokens y los errores
-function mostrar(tokens, errores, sintactico) {
+// Renderiza el resultado sintactico, semantico, los tokens y los errores
+function mostrar(tokens, errores, sintactico, semantico) {
   let html = "";
 
   // Resultado sintactico (banner): valido o con error
@@ -294,6 +294,21 @@ function mostrar(tokens, errores, sintactico) {
         <div>✗ Error de sintaxis
           <small>${escapar(sintactico.mensaje)}${
             sintactico.linea ? ` — línea ${sintactico.linea}` : ""}</small>
+        </div>
+      </div>`;
+    }
+  }
+
+  // Resultado semantico (banner): solo si la sintaxis fue valida
+  if (sintactico && sintactico.valido && semantico && semantico.valido !== null) {
+    if (semantico.valido) {
+      html += `<div class="sintactico ok">
+        ✓ Semántica válida
+      </div>`;
+    } else {
+      html += `<div class="sintactico mal">
+        <div>✗ Error semántico
+          <small>${escapar(semantico.mensaje)}</small>
         </div>
       </div>`;
     }

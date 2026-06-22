@@ -27,9 +27,9 @@ if errorlevel 1 (
     exit /b 1
 )
 
-REM 3. GCC: compila el ejecutable final parser.exe
+REM 3. GCC: compila el ejecutable final parser.exe (incluye el analizador semantico)
 echo [3/3] Compilando parser.exe con GCC...
-gcc -Wall -O2 -o parser.exe src/parser.tab.c src/lex.yy.c
+gcc -Wall -O2 -o parser.exe src/parser.tab.c src/lex.yy.c src/semantica.c
 if errorlevel 1 (
     echo.
     echo ERROR: Fallo GCC al compilar parser.exe
